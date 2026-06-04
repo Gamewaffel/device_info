@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Device Info</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Grotesk:wght@300;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a26;
+    --border: rgba(120, 100, 255, 0.15);
+    --accent: #7c6fff;
+    --accent2: #4ef0c8;
+    --text: #e8e6ff;
+    --muted: #7a78a0;
+    --warn: #ffb84e;
+    --good: #4ef0c8;
+    --danger: #ff6b6b;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1rem;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,111,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container { max-width: 900px; margin: 0 auto; position: relative; z-index: 1; }
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 1.5rem;
+  }
+
+  .logo {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+
+  h1 { font-size: 1.4rem; font-weight: 700; letter-spacing: -0.02em; }
+  h1 span { color: var(--muted); font-weight: 300; font-size: 0.9rem; display: block; margin-top: 2px; }
+
+  .refresh-btn {
+    margin-left: auto;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .refresh-btn:hover { border-color: var(--accent); background: rgba(124,111,255,0.1); }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 2rem 0 0.75rem;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.1rem 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(120, 100, 255, 0.35); }
+
+  .card-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  .card-unit {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 3px;
+  }
+
+  .card-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .progress-bar {
+    height: 4px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 13px;
+  }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .key { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .info-row .val { color: var(--text); font-weight: 500; text-align: right; max-width: 55%; word-break: break-all; font-size: 12px; }
+
+  .dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+    background: var(--good);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+  .badge-green { background: rgba(78, 240, 200, 0.12); color: var(--good); }
+  .badge-yellow { background: rgba(255, 184, 78, 0.12); color: var(--warn); }
+  .badge-red { background: rgba(255, 107, 107, 0.12); color: var(--danger); }
+
+  .n-a { color: var(--muted); font-style: italic; font-size: 11px; }
+
+  .timestamp {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2rem;
+  }
+
+  .big-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem;
+  }
+
+  .battery-big {
+    font-size: 3rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  @media (max-width: 480px) {
+    .card-value { font-size: 1.2rem; }
+    .battery-big { font-size: 2.2rem; }
+    h1 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">🖥</div>
+    <div>
+      <h1>Device Info <span id="device-name">Lade...</span></h1>
+    </div>
+    <button class="refresh-btn" onclick="loadAll()">↺ Refresh</button>
+  </header>
+
+  <!-- AKKU -->
+  <div class="section-label">⚡ Akku</div>
+  <div class="grid-2">
+    <div class="big-card" id="battery-card">
+      <div class="card-label"><span class="dot"></span> Akku-Status</div>
+      <div class="battery-big" id="batt-pct" style="color: var(--good);">–</div>
+      <div class="card-sub" id="batt-status" style="margin-top:6px;">Lade Akkudaten...</div>
+      <div class="progress-bar"><div class="progress-fill" id="batt-bar" style="width:0%; background: var(--good);"></div></div>
+      <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+        <span id="batt-charge-badge"></span>
+        <span id="batt-time-badge"></span>
+      </div>
+    </div>
+    <div class="grid-3" style="gap:12px; align-content: start;">
+      <div class="card">
+        <div class="card-label">Ladezyklus</div>
+        <div class="card-value" id="batt-level">–</div>
+        <div class="card-sub">% exakt</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Wird geladen</div>
+        <div class="card-value" id="batt-charging">–</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Restzeit</div>
+        <div class="card-value" id="batt-time" style="font-size:1rem;">–</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISPLAY -->
+  <div class="section-label">🖥 Display</div>
+  <div class="grid-4">
+    <div class="card">
+      <div class="card-label">Breite</div>
+      <div class="card-value" id="scr-w">–</div><span class="card-unit">px</span>
+    </div>
+    <div class="card">
+      <div class="card-label">Höhe</div>
+      <div class="card-value" id="scr-h">–</div><span class="card-unit">px</span>
+    </div>
+    <div class="card">
+      <div class="card-label">DPI-Ratio</div>
+      <div class="card-value" id="scr-dpr">–</div>
+      <div class="card-sub">devicePixelRatio</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Phys. Breite</div>
+      <div class="card-value" id="scr-pw">–</div><span class="card-unit">px</span>
+    </div>
+    <div class="card">
+      <div class="card-label">Phys. Höhe</div>
+      <div class="card-value" id="scr-ph">–</div><span class="card-unit">px</span>
+    </div>
+    <div class="card">
+      <div class="card-label">Farbtiefe</div>
+      <div class="card-value" id="scr-cd">–</div><span class="card-unit">bit</span>
+    </div>
+    <div class="card">
+      <div class="card-label">Orientierung</div>
+      <div class="card-value" id="scr-ori" style="font-size:0.9rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">HDR</div>
+      <div class="card-value" id="scr-hdr" style="font-size:0.9rem;">–</div>
+    </div>
+  </div>
+
+  <!-- HARDWARE -->
+  <div class="section-label">⚙️ Hardware & CPU</div>
+  <div class="big-card">
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0;">
+      <div class="info-row"><span class="key">CPU-Kerne (logisch)</span><span class="val" id="hw-cores">–</span></div>
+      <div class="info-row"><span class="key">Gerätespeicher (RAM)</span><span class="val" id="hw-mem">–</span></div>
+      <div class="info-row"><span class="key">Prozessor</span><span class="val" id="hw-cpu">–</span></div>
+      <div class="info-row"><span class="key">Grafikkarte</span><span class="val" id="hw-gpu">–</span></div>
+      <div class="info-row"><span class="key">GPU Hersteller</span><span class="val" id="hw-gpu-vendor">–</span></div>
+      <div class="info-row"><span class="key">Max. Texturbreite</span><span class="val" id="hw-tex">–</span></div>
+    </div>
+  </div>
+
+  <!-- NETZWERK / VERBINDUNG -->
+  <div class="section-label">🌐 Netzwerk</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-label">Verbindungstyp</div>
+      <div class="card-value" id="net-type" style="font-size:1.1rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Effektiver Typ</div>
+      <div class="card-value" id="net-eff" style="font-size:1.1rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Downlink</div>
+      <div class="card-value" id="net-dl">–</div><span class="card-unit">Mbit/s</span>
+    </div>
+    <div class="card">
+      <div class="card-label">RTT (Latenz)</div>
+      <div class="card-value" id="net-rtt">–</div><span class="card-unit">ms</span>
+    </div>
+    <div class="card">
+      <div class="card-label">Datensparmode</div>
+      <div class="card-value" id="net-save" style="font-size:1rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Online</div>
+      <div class="card-value" id="net-online" style="font-size:1rem;">–</div>
+    </div>
+  </div>
+
+  <!-- SOFTWARE / BROWSER -->
+  <div class="section-label">💻 Software & Browser</div>
+  <div class="big-card">
+    <div class="info-row"><span class="key">Browser (User Agent)</span><span class="val" id="sw-ua">–</span></div>
+    <div class="info-row"><span class="key">Plattform</span><span class="val" id="sw-platform">–</span></div>
+    <div class="info-row"><span class="key">Sprache</span><span class="val" id="sw-lang">–</span></div>
+    <div class="info-row"><span class="key">Alle Sprachen</span><span class="val" id="sw-langs">–</span></div>
+    <div class="info-row"><span class="key">Cookies aktiviert</span><span class="val" id="sw-cookies">–</span></div>
+    <div class="info-row"><span class="key">Java aktiviert</span><span class="val" id="sw-java">–</span></div>
+    <div class="info-row"><span class="key">Touch-Punkte max.</span><span class="val" id="sw-touch">–</span></div>
+    <div class="info-row"><span class="key">DoNotTrack</span><span class="val" id="sw-dnt">–</span></div>
+    <div class="info-row"><span class="key">Service Worker</span><span class="val" id="sw-sw">–</span></div>
+    <div class="info-row"><span class="key">WebGL Version</span><span class="val" id="sw-webgl">–</span></div>
+  </div>
+
+  <!-- UHRZEIT & LOKALISATION -->
+  <div class="section-label">🕐 Zeit & Lokalisation</div>
+  <div class="grid-3">
+    <div class="card">
+      <div class="card-label">Zeitzone</div>
+      <div class="card-value" id="loc-tz" style="font-size:0.85rem; word-break:break-all;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">UTC-Offset</div>
+      <div class="card-value" id="loc-offset">–</div><span class="card-unit">min</span>
+    </div>
+    <div class="card">
+      <div class="card-label">Lokale Uhrzeit</div>
+      <div class="card-value" id="loc-time" style="font-size:1rem; font-family:'JetBrains Mono',monospace;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Wochentag</div>
+      <div class="card-value" id="loc-day" style="font-size:1rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Gebietsschema</div>
+      <div class="card-value" id="loc-locale" style="font-size:1rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Sommerzeit</div>
+      <div class="card-value" id="loc-dst" style="font-size:1rem;">–</div>
+    </div>
+  </div>
+
+  <!-- SPEICHER -->
+  <div class="section-label">💾 Speicher (Browser)</div>
+  <div class="grid-3" id="storage-section">
+    <div class="card">
+      <div class="card-label">localStorage</div>
+      <div class="card-value" id="st-ls">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">sessionStorage</div>
+      <div class="card-value" id="st-ss">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">IndexedDB</div>
+      <div class="card-value" id="st-idb">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Storage Quota</div>
+      <div class="card-value" id="st-quota" style="font-size:0.9rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Storage Genutzt</div>
+      <div class="card-value" id="st-used" style="font-size:0.9rem;">–</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Cache API</div>
+      <div class="card-value" id="st-cache">–</div>
+    </div>
+  </div>
+
+  <div class="timestamp" id="timestamp">–</div>
+</div>
+
+<script>
+function fmt(v, fallback) {
+  if (v === undefined || v === null || v === '') return fallback || '–';
+  return String(v);
+}
+
+function battColor(pct) {
+  if (pct > 50) return 'var(--good)';
+  if (pct > 20) return 'var(--warn)';
+  return 'var(--danger)';
+}
+
+async function loadBattery() {
+  const pctEl = document.getElementById('batt-pct');
+  const lvlEl = document.getElementById('batt-level');
+  const statEl = document.getElementById('batt-status');
+  const barEl = document.getElementById('batt-bar');
+  const chrgEl = document.getElementById('batt-charging');
+  const timeEl = document.getElementById('batt-time');
+  const chBadge = document.getElementById('batt-charge-badge');
+  const tmBadge = document.getElementById('batt-time-badge');
+
+  if (!('getBattery' in navigator)) {
+    pctEl.textContent = 'N/A';
+    statEl.textContent = 'Akku-API nicht verfügbar (Desktop/Firefox)';
+    chrgEl.textContent = 'N/A';
+    timeEl.textContent = 'N/A';
+    return;
+  }
+
+  try {
+    const b = await navigator.getBattery();
+    const pct = Math.round(b.level * 10000) / 100;
+    const col = battColor(pct);
+    pctEl.textContent = pct + '%';
+    pctEl.style.color = col;
+    lvlEl.textContent = (b.level * 100).toFixed(2);
+    barEl.style.width = pct + '%';
+    barEl.style.background = col;
+
+    const charging = b.charging;
+    chrgEl.textContent = charging ? 'Ja' : 'Nein';
+    chrgEl.style.color = charging ? 'var(--good)' : 'var(--warn)';
+    chBadge.innerHTML = charging
+      ? '<span class="badge badge-green">⚡ LÄDT</span>'
+      : '<span class="badge badge-yellow">AKKUBETRIEB</span>';
+
+    if (charging && b.chargingTime !== Infinity) {
+      const m = Math.round(b.chargingTime / 60);
+      statEl.textContent = `Voll in ~${m} min`;
+      tmBadge.innerHTML = `<span class="badge badge-green">+${m} min bis voll</span>`;
+      timeEl.textContent = m + ' min';
+    } else if (!charging && b.dischargingTime !== Infinity) {
+      const m = Math.round(b.dischargingTime / 60);
+      const h = Math.floor(m / 60), rm = m % 60;
+      statEl.textContent = `Noch ~${h}h ${rm}min Laufzeit`;
+      tmBadge.innerHTML = `<span class="badge badge-yellow">${h}h ${rm}min verbleibend</span>`;
+      timeEl.textContent = h + 'h ' + rm + 'm';
+    } else {
+      statEl.textContent = charging ? 'Lädt (Zeit unbekannt)' : 'Laufzeit unbekannt';
+      timeEl.textContent = '?';
+    }
+  } catch(e) {
+    pctEl.textContent = 'Fehler';
+    statEl.textContent = e.message;
+  }
+}
+
+function loadDisplay() {
+  document.getElementById('scr-w').textContent = screen.width;
+  document.getElementById('scr-h').textContent = screen.height;
+  const dpr = window.devicePixelRatio;
+  document.getElementById('scr-dpr').textContent = dpr.toFixed(2);
+  document.getElementById('scr-pw').textContent = Math.round(screen.width * dpr);
+  document.getElementById('scr-ph').textContent = Math.round(screen.height * dpr);
+  document.getElementById('scr-cd').textContent = screen.colorDepth;
+
+  const ori = screen.orientation ? screen.orientation.type : (window.innerWidth > window.innerHeight ? 'landscape' : 'portrait');
+  document.getElementById('scr-ori').textContent = ori.replace('-primary','').replace('-secondary','');
+
+  const hdr = window.matchMedia('(dynamic-range: high)').matches
+    ? 'HDR' : window.matchMedia('(color-gamut: p3)').matches ? 'P3' : 'SDR';
+  document.getElementById('scr-hdr').textContent = hdr;
+}
+
+function loadHardware() {
+  document.getElementById('hw-cores').textContent = navigator.hardwareConcurrency || '–';
+  const mem = navigator.deviceMemory;
+  document.getElementById('hw-mem').textContent = mem ? mem + ' GB' : 'N/A';
+
+  // GPU via WebGL
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    if (gl) {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        document.getElementById('hw-gpu').textContent = gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL);
+        document.getElementById('hw-gpu-vendor').textContent = gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL);
+      } else {
+        document.getElementById('hw-gpu').textContent = 'Keine Debug-Extension';
+        document.getElementById('hw-gpu-vendor').textContent = 'N/A';
+      }
+      document.getElementById('hw-tex').textContent = gl.getParameter(gl.MAX_TEXTURE_SIZE) + ' px';
+      const v2 = canvas.getContext('webgl2');
+      document.getElementById('sw-webgl').textContent = v2 ? 'WebGL 2.0' : 'WebGL 1.0';
+    }
+  } catch(e) {}
+
+  // CPU aus UA (grob)
+  const ua = navigator.userAgent;
+  let cpu = '–';
+  if (ua.includes('Win64') || ua.includes('x64')) cpu = 'x86-64';
+  else if (ua.includes('arm64') || ua.includes('ARM64') || ua.includes('aarch64')) cpu = 'ARM64 / Apple Silicon';
+  else if (ua.includes('Win32')) cpu = 'x86 (32-bit)';
+  else if (ua.includes('Mac')) cpu = ua.includes('Intel') ? 'Intel (Mac)' : 'Apple Silicon';
+  document.getElementById('hw-cpu').textContent = cpu;
+}
+
+function loadNetwork() {
+  const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+  if (conn) {
+    document.getElementById('net-type').textContent = conn.type || 'N/A';
+    document.getElementById('net-eff').textContent = conn.effectiveType || 'N/A';
+    document.getElementById('net-dl').textContent = conn.downlink !== undefined ? conn.downlink.toFixed(1) : 'N/A';
+    document.getElementById('net-rtt').textContent = conn.rtt !== undefined ? conn.rtt : 'N/A';
+    document.getElementById('net-save').textContent = conn.saveData ? 'AN' : 'AUS';
+  } else {
+    ['net-type','net-eff','net-dl','net-rtt','net-save'].forEach(id => {
+      document.getElementById(id).innerHTML = '<span class="n-a">n/a</span>';
+    });
+  }
+  const online = navigator.onLine;
+  const onEl = document.getElementById('net-online');
+  onEl.textContent = online ? 'Online' : 'Offline';
+  onEl.style.color = online ? 'var(--good)' : 'var(--danger)';
+}
+
+function loadSoftware() {
+  const ua = navigator.userAgent;
+  let browser = ua;
+  // Simplify UA display
+  const match = ua.match(/(Chrome|Firefox|Safari|Edg|OPR|Opera)[\/ ]([\d.]+)/);
+  if (match) browser = match[1].replace('Edg','Edge').replace('OPR','Opera') + ' ' + match[2];
+
+  document.getElementById('sw-ua').textContent = browser;
+  document.getElementById('sw-platform').textContent = navigator.platform || 'N/A';
+  document.getElementById('sw-lang').textContent = navigator.language || 'N/A';
+  document.getElementById('sw-langs').textContent = (navigator.languages || []).join(', ') || 'N/A';
+  document.getElementById('sw-cookies').textContent = navigator.cookieEnabled ? 'Ja' : 'Nein';
+  document.getElementById('sw-java').textContent = navigator.javaEnabled ? (navigator.javaEnabled() ? 'Ja' : 'Nein') : 'N/A';
+  document.getElementById('sw-touch').textContent = navigator.maxTouchPoints || '0';
+  document.getElementById('sw-dnt').textContent = navigator.doNotTrack === '1' ? 'Aktiv' : 'Inaktiv';
+  document.getElementById('sw-sw').textContent = 'serviceWorker' in navigator ? 'Unterstützt' : 'Nicht verfügbar';
+
+  // Device name guess
+  let dn = 'Unbekannt';
+  const platform = navigator.platform || '';
+  if (/iPhone/.test(ua)) dn = 'iPhone';
+  else if (/iPad/.test(ua)) dn = 'iPad';
+  else if (/Android/.test(ua)) { const m = ua.match(/Android [^;]+; ([^)]+)/); dn = m ? m[1].trim() : 'Android Gerät'; }
+  else if (/Mac/.test(platform)) dn = 'Mac';
+  else if (/Win/.test(platform)) dn = 'Windows PC';
+  else if (/Linux/.test(platform)) dn = 'Linux PC';
+  document.getElementById('device-name').textContent = '— ' + dn;
+}
+
+function loadTime() {
+  const now = new Date();
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  document.getElementById('loc-tz').textContent = tz;
+  document.getElementById('loc-offset').textContent = now.getTimezoneOffset();
+  document.getElementById('loc-time').textContent = now.toLocaleTimeString('de-DE');
+  document.getElementById('loc-day').textContent = now.toLocaleDateString('de-DE', {weekday:'long'});
+  document.getElementById('loc-locale').textContent = Intl.DateTimeFormat().resolvedOptions().locale;
+
+  // DST detection
+  const jan = new Date(now.getFullYear(), 0, 1);
+  const jul = new Date(now.getFullYear(), 6, 1);
+  const dst = Math.max(jan.getTimezoneOffset(), jul.getTimezoneOffset()) !== now.getTimezoneOffset();
+  const dstEl = document.getElementById('loc-dst');
+  dstEl.textContent = dst ? 'Aktiv' : 'Inaktiv';
+  dstEl.style.color = dst ? 'var(--warn)' : 'var(--muted)';
+}
+
+async function loadStorage() {
+  document.getElementById('st-ls').textContent = typeof localStorage !== 'undefined' ? 'Verfügbar' : 'N/A';
+  document.getElementById('st-ss').textContent = typeof sessionStorage !== 'undefined' ? 'Verfügbar' : 'N/A';
+  document.getElementById('st-idb').textContent = typeof indexedDB !== 'undefined' ? 'Verfügbar' : 'N/A';
+  document.getElementById('st-cache').textContent = 'caches' in window ? 'Verfügbar' : 'N/A';
+
+  if (navigator.storage && navigator.storage.estimate) {
+    try {
+      const est = await navigator.storage.estimate();
+      const gb = v => (v / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+      document.getElementById('st-quota').textContent = gb(est.quota);
+      document.getElementById('st-used').textContent = gb(est.usage);
+    } catch(e) {
+      document.getElementById('st-quota').textContent = 'Fehler';
+      document.getElementById('st-used').textContent = 'Fehler';
+    }
+  } else {
+    document.getElementById('st-quota').innerHTML = '<span class="n-a">n/a</span>';
+    document.getElementById('st-used').innerHTML = '<span class="n-a">n/a</span>';
+  }
+}
+
+function updateTimestamp() {
+  document.getElementById('timestamp').textContent =
+    'Aktualisiert: ' + new Date().toLocaleString('de-DE');
+}
+
+async function loadAll() {
+  loadDisplay();
+  loadHardware();
+  loadNetwork();
+  loadSoftware();
+  loadTime();
+  await loadBattery();
+  await loadStorage();
+  updateTimestamp();
+}
+
+loadAll();
+setInterval(() => {
+  document.getElementById('loc-time').textContent = new Date().toLocaleTimeString('de-DE');
+}, 1000);
+</script>
+</body>
+</html>
